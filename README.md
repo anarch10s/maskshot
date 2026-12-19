@@ -10,7 +10,7 @@ $ maskshot example.png -o share.png --box 9 37 200 21
 wrote a 360x100 PNG with 1 masked region(s)
 ```
 
-![A synthetic screenshot with the session line covered](preview.png)
+![Before and after: maskshot covers the session line in a synthetic screenshot](maskshot-demo.png)
 
 Use `maskshot image.jpg --size` to see the dimensions after EXIF rotation.
 Coordinates are `x y width height` from the top left after rotation.
