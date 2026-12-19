@@ -12,7 +12,7 @@ INPUT_LIMIT = 25 * 1024 * 1024
 PIXEL_LIMIT = 20_000_000
 
 
-def redact(source, boxes):
+def load_picture(source):
     with source.open("rb") as file:
         raw = file.read(INPUT_LIMIT + 1)
     if len(raw) > INPUT_LIMIT:
@@ -22,7 +22,11 @@ def redact(source, boxes):
             raise ValueError("image exceeds 20 megapixels")
         if getattr(original, "n_frames", 1) != 1:
             raise ValueError("animated images are not supported")
-        oriented = ImageOps.exif_transpose(original)
+        return ImageOps.exif_transpose(original)
+
+
+def redact(source, boxes):
+    with load_picture(source) as oriented:
         width, height = oriented.size
         if not 1 <= len(boxes) <= 100:
             raise ValueError("provide between 1 and 100 boxes")
@@ -52,13 +56,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="maskshot", description="Cover screenshot regions with solid pixels.")
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("image", type=Path)
-    parser.add_argument("-o", "--output", type=Path, required=True)
+    parser.add_argument("-o", "--output", type=Path)
+    parser.add_argument("--size", action="store_true", help="print dimensions after EXIF rotation without writing a file")
     parser.add_argument("--box", type=int, nargs=4, metavar=("X", "Y", "W", "H"),
-                        action="append", required=True)
+                        action="append")
     args = parser.parse_args(argv)
-    if args.output.suffix.lower() != ".png":
+    if args.size and (args.output or args.box):
+        parser.error("--size cannot be combined with --output or --box")
+    if not args.size and (not args.output or not args.box):
+        parser.error("provide --output and at least one --box, or use --size")
+    if args.output and args.output.suffix.lower() != ".png":
         parser.error("output filename must end in .png")
     try:
+        if args.size:
+            with load_picture(args.image) as picture:
+                print(f"{picture.width}x{picture.height}")
+            return 0
         picture = redact(args.image, args.box)
         save_new(picture, args.output)
     except FileExistsError:
