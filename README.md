@@ -12,7 +12,8 @@ wrote a 360x100 PNG with 1 masked region(s)
 
 ![A synthetic screenshot with the session line covered](preview.png)
 
-Coordinates are `x y width height` from the top left after image rotation.
+Use `maskshot image.jpg --size` to see the dimensions after EXIF rotation.
+Coordinates are `x y width height` from the top left after rotation.
 Repeat `--box` for more regions. PNG/JPEG input, one frame only, up to
 25 MiB and 20 megapixels. The command flattens transparency and leaves
 out the source metadata. It writes a new PNG without overwriting a file.

@@ -1,10 +1,12 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image, PngImagePlugin
 
-from maskshot import redact, save_new
+from maskshot import main, redact, save_new
 
 
 class MaskshotTests(unittest.TestCase):
@@ -42,3 +44,15 @@ class MaskshotTests(unittest.TestCase):
         result = redact(self.src, [(0, 0, 1, 1)])
         self.assertEqual(result.getpixel((7, 7)), (255, 255, 255))
         self.assertEqual(result.getpixel((0, 0)), (0, 0, 0))
+
+    def test_size_reports_exif_oriented_dimensions_without_output(self):
+        jpeg = self.src.with_suffix(".jpg")
+        image = Image.new("RGB", (8, 5), "red")
+        exif = image.getexif()
+        exif[274] = 6
+        image.save(jpeg, exif=exif)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(main([str(jpeg), "--size"]), 0)
+        self.assertEqual(output.getvalue(), "5x8\n")
+        self.assertEqual(redact(jpeg, [(4, 7, 1, 1)]).getpixel((4, 7)), (0, 0, 0))
